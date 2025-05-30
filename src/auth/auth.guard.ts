@@ -3,6 +3,7 @@ import {
     ExecutionContext,
     Injectable,
     UnauthorizedException,
+    SetMetadata
 } from '@nestjs/common';
 import { jwtConstants } from './constants';
 import { IS_PUBLIC_KEY } from './is-public.decorator';
@@ -29,7 +30,7 @@ export class AuthGuard implements CanActivate {
         const request = context.switchToHttp().getRequest();
         const token = this.extractTokenFromHeader(request);
         if (!token) {
-            throw new UnauthorizedException();
+            throw new UnauthorizedException('No token provided');
         }
         try {
             const payload = await this.jwtService.verifyAsync(token, {
@@ -39,7 +40,7 @@ export class AuthGuard implements CanActivate {
             // so that we can access it in our route handlers
             request['user'] = payload;
         } catch {
-            throw new UnauthorizedException();
+            throw new UnauthorizedException('Unauthorized access');
         }
         return true;
     }
