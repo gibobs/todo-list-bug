@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs'; // importa bcryptjs
+
 
 describe('AuthService', () => {
     let service: AuthService;
@@ -37,7 +39,7 @@ describe('AuthService', () => {
         jest.spyOn(usersService, 'findOne').mockResolvedValue(null);
 
         await expect(
-            service.signIn('test@example.com', 'password'),
+            service.signIn({email: 'test@example.com', pass: 'password'}),
         ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -51,7 +53,7 @@ describe('AuthService', () => {
         });
 
         await expect(
-            service.signIn('test@example.com', 'password'),
+            service.signIn({email: 'test@example.com', pass: 'password'}),
         ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -59,7 +61,7 @@ describe('AuthService', () => {
         const user = {
             id: '1',
             email: 'test@example.com',
-            pass: 'password',
+            pass: await bcrypt.hash('password', 10),
             fullname: 'Test User',
             tasks: [],
         };
@@ -68,7 +70,7 @@ describe('AuthService', () => {
         jest.spyOn(usersService, 'findOne').mockResolvedValue(user);
         jest.spyOn(jwtService, 'signAsync').mockResolvedValue(token);
 
-        const result = await service.signIn('test@example.com', 'password');
+        const result = await service.signIn({email: 'test@example.com', pass: 'password'});
 
         expect(result).toEqual({ access_token: token });
     });

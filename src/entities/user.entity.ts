@@ -9,10 +9,9 @@ export class User {
     @Column()
     fullname: string;
 
-    @Column()
+    @Column({unique: true})
     email: string;
 
-    // Por motivos de simplicidad, vamos a guardar la contraseña en texto plano
     @Column()
     pass: string;
 

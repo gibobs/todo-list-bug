@@ -1,6 +1,8 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
+import { LoginUserDto } from './dto/login-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -11,7 +13,8 @@ export class AuthService {
         private jwtService: JwtService,
     ) {}
 
-    async signIn(email: string, pass: string): Promise<any> {
+    async signIn(loginUserDto: LoginUserDto): Promise<any> {
+        const{ email, pass } = loginUserDto;
         const user = await this.usersService.findOne(email);
 
         if (!user) {
@@ -19,17 +22,20 @@ export class AuthService {
             throw new UnauthorizedException();
         }
 
-        if (user?.pass !== pass) {
+        const passwordMatches = await bcrypt.compare(pass, user.pass);
+
+        if (!passwordMatches) {
             this.logger.log(`Invalid password for user with email ${email}`);
             throw new UnauthorizedException();
         }
 
         const payload = { id: user.id, email: user.email };
 
+        this.logger.log(`User ${email} is authenticated.`);
         return {
             access_token: await this.jwtService.signAsync(payload, {
                 expiresIn: '1h',
-            }),
+            })
         };
     }
 }
